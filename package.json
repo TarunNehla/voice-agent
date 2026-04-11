@@ -1,0 +1,12 @@
+{
+  "name": "voice-agent-project",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "concurrently -n web,server,agent -c blue,green,magenta \"pnpm --filter web dev\" \"pnpm --filter server dev\" \"cd agent && uv run python agent.py dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "packageManager": "pnpm@10.18.0"
+}
