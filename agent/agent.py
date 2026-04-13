@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import logging
 import os
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -8,7 +10,10 @@ from livekit import agents
 from livekit.agents import Agent, AgentServer, AgentSession, TurnHandlingOptions
 from livekit.plugins import cartesia, deepgram, openai
 
+logger = logging.getLogger("voice-agent")
+
 ROOT_DIR = Path(__file__).resolve().parents[1]
+RECORDINGS_DIR = ROOT_DIR / "recordings"
 load_dotenv(ROOT_DIR / ".env")
 
 AGENT_NAME = os.getenv("LIVEKIT_AGENT_NAME", "voice-agent")
@@ -52,6 +57,13 @@ server = AgentServer()
 async def voice_agent(ctx: agents.JobContext) -> None:
     require_env()
 
+    # Point the session directory to a persistent recordings folder so the
+    # built-in RecorderIO saves audio there instead of a temp dir.
+    session_id = datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{ctx.room.name}"
+    session_dir = RECORDINGS_DIR / session_id
+    session_dir.mkdir(parents=True, exist_ok=True)
+    ctx._session_directory = session_dir  # type: ignore[attr-defined]
+
     session = AgentSession(
         stt=deepgram.STTv2(model="flux-general-en"),
         llm=openai.LLM(
@@ -68,7 +80,8 @@ async def voice_agent(ctx: agents.JobContext) -> None:
         use_tts_aligned_transcript=True,
     )
 
-    await session.start(room=ctx.room, agent=Assistant())
+    await session.start(room=ctx.room, agent=Assistant(), record={"audio": True})
+    logger.info(f"Recording to {session_dir / 'audio.ogg'}")
     await session.generate_reply(instructions="Greet the user and offer your help.")
 
 
