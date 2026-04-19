@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { signOut } from "../lib/auth-client";
 
 type Props = {
@@ -11,6 +12,30 @@ type Props = {
 export function NavBar({ userName, userEmail, active, onStart, onSessions }: Props) {
   const initial = (userName || userEmail || "U")[0].toUpperCase();
   const sessionsActive = active === "sessions" || active === "detail";
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function onDocClick(event: MouseEvent) {
+      if (!menuRef.current) return;
+      if (!menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
 
   return (
     <div className="nav-header" role="banner">
@@ -41,15 +66,33 @@ export function NavBar({ userName, userEmail, active, onStart, onSessions }: Pro
         </button>
       </nav>
 
-      <button
-        type="button"
-        className="nav-user" 
-        onClick={() => void signOut()} 
-        title="Sign out"
-        aria-label="Sign out"
-      >
-        {initial}
-      </button>
+      <div className="nav-user-wrap" ref={menuRef}>
+        <button
+          type="button"
+          className="nav-user"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label="Account menu"
+        >
+          {initial}
+        </button>
+        {menuOpen ? (
+          <div className="nav-user-menu" role="menu">
+            <button
+              type="button"
+              role="menuitem"
+              className="nav-user-menu-item"
+              onClick={() => {
+                setMenuOpen(false);
+                void signOut();
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

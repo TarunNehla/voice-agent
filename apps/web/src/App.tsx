@@ -270,8 +270,8 @@ function StartScreen({
 
   return (
     <div className="main-content home-content animate-appear">
-      <h1 className="screen-title">What would you like to practice?</h1>
-      <p className="screen-subtitle">Pick a scenario to begin.</p>
+      <h1 className="screen-title">Ready to talk?</h1>
+      <p className="screen-subtitle">Start a conversation with your communication friend.</p>
 
       {error ? <div className="form-error">{error}</div> : null}
 
@@ -295,6 +295,23 @@ function StartScreen({
             <div className="scard-badge">{isStarting ? "Starting..." : scenario.difficulty}</div>
           </button>
         ))}
+        <button
+          type="button"
+          className="scard"
+          disabled
+          aria-disabled="true"
+          title="Custom agents coming soon"
+        >
+          <div
+            className="scard-icon"
+            style={{ background: "#f1efe8", color: "#6b7280" }}
+          >
+            +
+          </div>
+          <div className="scard-title">Add custom agent</div>
+          <div className="scard-desc">Bring your own partner and prompt</div>
+          <div className="scard-badge">Coming soon</div>
+        </button>
       </div>
 
       <div className="recent-header">

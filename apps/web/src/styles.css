@@ -470,6 +470,38 @@ input:focus {
   transform: scale(1.05);
 }
 
+.nav-user-wrap {
+  position: relative;
+}
+
+.nav-user-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 160px;
+  background: var(--color-background-primary, #fff);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0, 0, 0, 0.12));
+  padding: 6px;
+  z-index: 50;
+}
+
+.nav-user-menu-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.nav-user-menu-item:hover {
+  background: var(--color-background-secondary, rgba(0, 0, 0, 0.04));
+}
+
 .screen-title {
   font-size: 1.75rem;
   font-weight: 700;
