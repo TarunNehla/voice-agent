@@ -71,8 +71,21 @@ export function SignUp({ onSwitchToSignIn }: Props) {
           <p className="auth-switch">Already have an account? <span onClick={onSwitchToSignIn}>Sign in instead</span></p>
           
           <div className="social-btns">
-            <button type="button" onClick={() => void handleGoogleSignUp()}>Google</button>
-            <button type="button">Apple</button>
+            <button type="button" onClick={() => void handleGoogleSignUp()}>
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3L37.6 9A19.9 19.9 0 0 0 24 4C13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.2-.1-2.3-.4-3.5z"/>
+                <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.8 1.2 7.9 3L37.6 9A19.9 19.9 0 0 0 24 4C16.3 4 9.6 8.3 6.3 14.7z"/>
+                <path fill="#4CAF50" d="M24 44c5.1 0 9.8-2 13.3-5.2l-6.2-5.2c-2 1.4-4.4 2.2-7.1 2.2-5.1 0-9.6-3.3-11.2-7.9l-6.5 5C9.4 39.6 16.1 44 24 44z"/>
+                <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.5l6.2 5.2C41.1 35.9 44 30.4 44 24c0-1.2-.1-2.3-.4-3.5z"/>
+              </svg>
+              Google
+            </button>
+            <button type="button">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M16.37 12.55c-.03-2.93 2.39-4.33 2.5-4.4-1.36-1.99-3.48-2.26-4.24-2.29-1.8-.18-3.52 1.06-4.44 1.06-.93 0-2.33-1.04-3.84-1.01-1.97.03-3.8 1.15-4.81 2.9-2.06 3.56-.53 8.83 1.48 11.72 1 1.42 2.18 3 3.69 2.95 1.48-.06 2.04-.95 3.84-.95 1.79 0 2.3.95 3.86.92 1.6-.03 2.6-1.44 3.57-2.87 1.13-1.65 1.59-3.26 1.62-3.34-.04-.02-3.1-1.19-3.13-4.72zM13.63 3.9c.81-.99 1.36-2.36 1.21-3.73-1.17.05-2.59.78-3.43 1.76-.75.87-1.41 2.27-1.23 3.6 1.31.1 2.64-.66 3.45-1.63z"/>
+              </svg>
+              Apple
+            </button>
           </div>
           <div className="divider">
             <div /><span>or</span><div />

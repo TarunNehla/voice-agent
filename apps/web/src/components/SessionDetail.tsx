@@ -3,11 +3,39 @@ import { useSessionDetail } from "../hooks/useSessionDetail";
 import { formatSessionDate } from "../lib/session-format";
 import { formatScenarioTitleFromRoomName } from "../lib/scenarios";
 import { ActionableItem } from "./ActionableItem";
+import type { ComputedMetrics } from "../lib/types";
 
 type Props = {
   sessionId: string;
   onBack: () => void;
 };
+
+function formatDuration(seconds: number | null | undefined) {
+  if (!seconds || seconds <= 0) return "—";
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function MetricTiles({ metrics, momentCount }: { metrics: ComputedMetrics; momentCount: number }) {
+  const tiles = [
+    { label: "Speaking time", value: formatDuration(metrics.user_total_speaking_time) },
+    { label: "Words / min", value: metrics.user_avg_wpm.toFixed(0) },
+    { label: "Fillers / min", value: metrics.user_filler_rate_per_min.toFixed(1) },
+    { label: "Moments", value: String(momentCount) },
+  ];
+
+  return (
+    <div className="report-metrics">
+      {tiles.map((tile) => (
+        <div key={tile.label} className="report-metric">
+          <span className="report-metric-label">{tile.label}</span>
+          <strong className="report-metric-value">{tile.value}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function SessionDetail({ sessionId, onBack }: Props) {
   const { detail, isLoading, error } = useSessionDetail(sessionId);
@@ -30,7 +58,7 @@ export function SessionDetail({ sessionId, onBack }: Props) {
           Home
         </button>
         <div className="report-subtitle">
-          {detail ? `${sessionTitle} - ${formatSessionDate(detail.created_at)}` : "Loading..."}
+          {detail ? `${sessionTitle} · ${formatSessionDate(detail.created_at)}` : "Loading..."}
         </div>
         <div className="report-spacer"></div>
       </div>
@@ -40,13 +68,25 @@ export function SessionDetail({ sessionId, onBack }: Props) {
 
       {detail && (
         <>
-          <div className="report-header">
-            <div className="report-badge">{detail.analysis.actionable_items.length} moments to work on</div>
-            <h1 className="report-title">Here's what happened.</h1>
-            <p className="report-desc">
-              Moments where a different response would have changed how you landed.
-            </p>
+          <div className="report-hero">
+            <div className="report-hero-top">
+              <h1 className="report-hero-title">{sessionTitle}</h1>
+              <span className="report-hero-count">
+                {detail.analysis.actionable_items.length} moments to work on
+              </span>
+            </div>
+            <MetricTiles
+              metrics={detail.metrics}
+              momentCount={detail.analysis.actionable_items.length}
+            />
           </div>
+
+          {detail.analysis.summary && (
+            <div className="pattern-card pattern-card-top">
+              <div className="pattern-label">Your pattern</div>
+              <div className="pattern-desc">{detail.analysis.summary}</div>
+            </div>
+          )}
 
           <div className="moment-list">
             {detail.analysis.actionable_items.map((item, index) => (
@@ -60,16 +100,8 @@ export function SessionDetail({ sessionId, onBack }: Props) {
             ))}
           </div>
 
-          {detail.analysis.summary && (
-            <div className="pattern-card">
-              <div className="pattern-label">Your pattern</div>
-              <div className="pattern-title">Pattern Overview</div>
-              <div className="pattern-desc">{detail.analysis.summary}</div>
-            </div>
-          )}
-
           <div className="report-action">
-            <button className="btn-large" onClick={onBack}>Practice these moments</button>
+            <button className="btn-large" onClick={onBack}>Practice again</button>
           </div>
         </>
       )}

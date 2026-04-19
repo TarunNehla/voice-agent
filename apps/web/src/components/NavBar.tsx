@@ -11,7 +11,6 @@ type Props = {
 
 export function NavBar({ userName, userEmail, active, onStart, onSessions }: Props) {
   const initial = (userName || userEmail || "U")[0].toUpperCase();
-  const sessionsActive = active === "sessions" || active === "detail";
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -37,6 +36,13 @@ export function NavBar({ userName, userEmail, active, onStart, onSessions }: Pro
     };
   }, [menuOpen]);
 
+  const handleSelect = (fn: () => void) => {
+    setMenuOpen(false);
+    fn();
+  };
+
+  const onDetailOrSessions = active === "sessions" || active === "detail";
+
   return (
     <div className="nav-header" role="banner">
       <button className="nav-brand" onClick={onStart} type="button" aria-label="Go to practice">
@@ -48,23 +54,6 @@ export function NavBar({ userName, userEmail, active, onStart, onSessions }: Pro
         </div>
         <span>Artio</span>
       </button>
-
-      <nav className="nav-links" aria-label="Primary navigation">
-        <button
-          type="button"
-          className={`nav-link ${active === "start" ? "active" : ""}`}
-          onClick={onStart}
-        >
-          Practice
-        </button>
-        <button
-          type="button"
-          className={`nav-link ${sessionsActive ? "active" : ""}`}
-          onClick={onSessions}
-        >
-          Sessions
-        </button>
-      </nav>
 
       <div className="nav-user-wrap" ref={menuRef}>
         <button
@@ -79,14 +68,34 @@ export function NavBar({ userName, userEmail, active, onStart, onSessions }: Pro
         </button>
         {menuOpen ? (
           <div className="nav-user-menu" role="menu">
+            {userEmail ? (
+              <div className="nav-user-menu-header">
+                <div className="nav-user-menu-name">{userName || "Signed in"}</div>
+                <div className="nav-user-menu-email">{userEmail}</div>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              className={`nav-user-menu-item ${active === "start" ? "active" : ""}`}
+              onClick={() => handleSelect(onStart)}
+            >
+              Practice
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={`nav-user-menu-item ${onDetailOrSessions ? "active" : ""}`}
+              onClick={() => handleSelect(onSessions)}
+            >
+              Sessions
+            </button>
+            <div className="nav-user-menu-sep" />
             <button
               type="button"
               role="menuitem"
               className="nav-user-menu-item"
-              onClick={() => {
-                setMenuOpen(false);
-                void signOut();
-              }}
+              onClick={() => handleSelect(() => void signOut())}
             >
               Sign out
             </button>
