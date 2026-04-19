@@ -1,7 +1,11 @@
+import type { ScenarioKey } from "./scenarios";
+
 export type ConnectionDetails = {
   token: string;
   url: string;
   roomName: string;
+  scenarioKey: ScenarioKey;
+  scenarioLabel: string;
 };
 
 type ErrorResponse = {
@@ -10,12 +14,14 @@ type ErrorResponse = {
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL ?? "http://localhost:8787";
 
-export async function fetchConnectionDetails(): Promise<ConnectionDetails> {
+export async function fetchConnectionDetails(scenarioKey: ScenarioKey): Promise<ConnectionDetails> {
   const response = await fetch(`${SERVER_URL}/token`, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
+    body: JSON.stringify({ scenarioKey }),
   });
 
   if (!response.ok) {

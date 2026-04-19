@@ -7,8 +7,24 @@ import {
   useTranscriptions,
   useVoiceAssistant,
 } from "@livekit/components-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { NavBar } from "./components/NavBar";
+import { SessionDetail } from "./components/SessionDetail";
+import { SessionList } from "./components/SessionList";
+import { SignIn } from "./components/SignIn";
+import { SignUp } from "./components/SignUp";
+import { useSessionList } from "./hooks/useSessionList";
+import { useSession } from "./lib/auth-client";
+import {
+  formatAudioDuration,
+  formatSessionDate,
+  formatSessionStatus,
+  formatSessionTitle,
+  getSessionStatusColor,
+} from "./lib/session-format";
+import { getScenarioByKey, scenarios, type Scenario, type ScenarioKey } from "./lib/scenarios";
 import { fetchConnectionDetails, type ConnectionDetails } from "./lib/token";
+import type { SessionSummary } from "./lib/types";
 
 type TranscriptEntry = {
   id: string;
@@ -30,6 +46,12 @@ type TranscriptLike = {
   lastReceivedTime?: number;
   timestamp?: number;
 };
+
+type View =
+  | { screen: "start" }
+  | { screen: "call"; connectionDetails: ConnectionDetails; scenarioKey: ScenarioKey }
+  | { screen: "sessions" }
+  | { screen: "session-detail"; sessionId: string };
 
 function normalizeTranscripts(
   rawTranscriptions: unknown[],
@@ -69,12 +91,53 @@ function normalizeTranscripts(
   return entries.sort((a, b) => a.receivedAt - b.receivedAt);
 }
 
-function CallPanel({ roomName }: { roomName: string }) {
+function RecentSessionRow({
+  session,
+  onOpen,
+}: {
+  session: SessionSummary;
+  onOpen: (sessionId: string) => void;
+}) {
+  const duration = formatAudioDuration(session.audioDuration);
+
+  return (
+    <button
+      type="button"
+      className="history-row history-row-button"
+      onClick={() => onOpen(session.id)}
+    >
+      <div className="h-dot" style={{ backgroundColor: getSessionStatusColor(session.status) }} />
+      <div className="h-info">
+        <div className="h-title">{formatSessionTitle(session)}</div>
+        <div className="h-date">
+          {formatSessionDate(session.createdAt)}
+          {duration ? ` - ${duration}` : ""}
+        </div>
+      </div>
+      <div className="h-badge">{formatSessionStatus(session.status)}</div>
+      <span className="history-review">Review</span>
+    </button>
+  );
+}
+
+function CallPanel({ scenario }: { scenario: Scenario }) {
   const room = useRoomContext();
   const connectionState = useConnectionState();
   const { state, audioTrack, agentTranscriptions } = useVoiceAssistant();
   const transcriptions = useTranscriptions();
   const agentIdentity = audioTrack?.participant.identity;
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const intv = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(intv);
+  }, []);
+
+  const formatTime = (secs: number) => {
+    const m = Math.floor(secs / 60).toString().padStart(2, "0");
+    const s = (secs % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  };
 
   const transcript = useMemo(() => {
     const entries = normalizeTranscripts(transcriptions as unknown[], agentIdentity);
@@ -89,66 +152,196 @@ function CallPanel({ roomName }: { roomName: string }) {
     }));
   }, [agentIdentity, agentTranscriptions, transcriptions]);
 
+  const isAgentSpeaking = state === "speaking";
+  const ringClass = isAgentSpeaking ? "speaking" : "listening";
+  const agentStatusText =
+    state === "disconnected"
+      ? "Disconnected"
+      : isAgentSpeaking
+        ? "speaking..."
+        : connectionState === "connected"
+          ? "listening..."
+          : "connecting...";
+
   return (
-    <section className="call-shell" aria-label="Active voice call">
-      <div className="call-header">
-        <div>
-          <p className="eyebrow">Live room</p>
-          <h1>Voice Agent</h1>
-          <p className="room-name">{roomName}</p>
+    <div className="main-content call-content animate-appear">
+      <div className="call-nav">
+        <div className="timer-pill">
+          <div className="r-dot" />
+          <span className="timer-val">{formatTime(seconds)}</span>
         </div>
-        <div className="status-group">
-          <span className="state-pill">{state}</span>
-          <span className="connection-pill">{connectionState}</span>
-        </div>
-      </div>
-
-      <div className="visualizer-panel" aria-label={`Agent is ${state}`}>
-        <BarVisualizer state={state} trackRef={audioTrack} />
-      </div>
-
-      <div className="call-actions">
-        <button type="button" className="secondary-button" onClick={() => void room.disconnect()}>
-          End Call
+        <button className="btn-end" onClick={() => void room.disconnect()}>
+          End session
         </button>
       </div>
 
+      <div className="call-layout">
+        <section className="call-stage" aria-label={`${scenario.label} conversation`}>
+          <div className="scenario-label-wrap">
+            <span className="scenario-label">
+              {scenario.label} - {scenario.difficulty}
+            </span>
+          </div>
+
+          <div className="agent-status-section">
+            <div
+              className={`agent-ring ${ringClass}`}
+              style={{
+                backgroundColor: scenario.iconBackground,
+                borderColor: isAgentSpeaking ? undefined : scenario.accentColor,
+              }}
+            >
+              <span style={{ color: scenario.iconColor }}>{scenario.partnerInitial}</span>
+            </div>
+            <div className="agent-name">{scenario.partnerName}</div>
+            <div className="agent-status">{agentStatusText}</div>
+          </div>
+
+          <div className="waveform">
+            <BarVisualizer state={state} trackRef={audioTrack} />
+          </div>
+
+          <div className="mic-section">
+            <button className="btn-mic" aria-label="Microphone is live">
+              <svg width="24" height="24" viewBox="0 0 20 20" fill="none">
+                <rect x="6" y="1" width="8" height="11" rx="4" style={{ fill: "currentColor" }} />
+                <path
+                  d="M3 10a7 7 0 0014 0"
+                  style={{ stroke: "currentColor" }}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <line
+                  x1="10"
+                  y1="19"
+                  x2="10"
+                  y2="16"
+                  style={{ stroke: "currentColor" }}
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+            <div className="mic-hint">Mic is live</div>
+          </div>
+        </section>
+
+        <section className="transcript-section" aria-label="Transcript">
+          <div className="t-label">Transcript</div>
+          <div className="transcript-list">
+            {transcript.length === 0 ? (
+              <p className="state-message">Waiting for conversation to begin...</p>
+            ) : (
+              transcript.map((entry) => (
+                <div
+                  key={entry.id}
+                  className={`msg-item ${entry.role === "Agent" ? "msg-agent" : "msg-user"}`}
+                >
+                  <p>{entry.role === "Agent" ? scenario.partnerName : "You"}</p>
+                  <div className="msg-bubble">
+                    <p>{entry.text}</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
       <RoomAudioRenderer />
+    </div>
+  );
+}
 
-      <section className="transcript" aria-label="Transcript">
-        <div className="transcript-heading">
-          <h2>Transcript</h2>
-          <span>{transcript.length === 0 ? "Waiting" : `${transcript.length} turns`}</span>
+function StartScreen({
+  onStartCall,
+  onOpenSession,
+  onViewSessions,
+  isStarting,
+  error,
+}: {
+  onStartCall: (scenarioKey: ScenarioKey) => void;
+  onOpenSession: (sessionId: string) => void;
+  onViewSessions: () => void;
+  isStarting: boolean;
+  error: string | null;
+}) {
+  const { sessions: recentSessions, isLoading, error: sessionsError } = useSessionList();
+  const visibleSessions = recentSessions.slice(0, 3);
+
+  return (
+    <div className="main-content home-content animate-appear">
+      <h1 className="screen-title">What would you like to practice?</h1>
+      <p className="screen-subtitle">Pick a scenario to begin.</p>
+
+      {error ? <div className="form-error">{error}</div> : null}
+
+      <div className="scenario-grid">
+        {scenarios.map((scenario) => (
+          <button
+            key={scenario.key}
+            type="button"
+            className="scard"
+            onClick={() => onStartCall(scenario.key)}
+            disabled={isStarting}
+          >
+            <div
+              className="scard-icon"
+              style={{ background: scenario.iconBackground, color: scenario.iconColor }}
+            >
+              {scenario.partnerInitial}
+            </div>
+            <div className="scard-title">{scenario.label}</div>
+            <div className="scard-desc">{scenario.description}</div>
+            <div className="scard-badge">{isStarting ? "Starting..." : scenario.difficulty}</div>
+          </button>
+        ))}
+      </div>
+
+      <div className="recent-header">
+        <div className="recent-title">Recent sessions</div>
+        <button className="btn-link" onClick={onViewSessions}>
+          View all
+        </button>
+      </div>
+
+      {isLoading ? <p className="state-message">Loading recent sessions...</p> : null}
+      {sessionsError ? (
+        <p className="form-error">Could not load recent sessions: {sessionsError}</p>
+      ) : null}
+
+      {!isLoading && !sessionsError && visibleSessions.length === 0 ? (
+        <div className="empty-state empty-state-compact">
+          <h2>No sessions yet</h2>
+          <p>Completed calls will appear here when analysis is ready.</p>
         </div>
+      ) : null}
 
-        {transcript.length === 0 ? (
-          <p className="empty-transcript">Start speaking when the agent is listening.</p>
-        ) : (
-          <ol>
-            {transcript.map((entry) => (
-              <li key={entry.id} className="transcript-entry">
-                <span>{entry.role}</span>
-                <p>{entry.text}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-    </section>
+      {!isLoading && !sessionsError && visibleSessions.length > 0 ? (
+        <div className="history-list">
+          {visibleSessions.map((session) => (
+            <RecentSessionRow key={session.id} session={session} onOpen={onOpenSession} />
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
 export default function App() {
-  const [connectionDetails, setConnectionDetails] = useState<ConnectionDetails | null>(null);
+  const { data: authSession, isPending } = useSession();
+  const [authScreen, setAuthScreen] = useState<"sign-in" | "sign-up">("sign-in");
+  const [view, setView] = useState<View>({ screen: "start" });
   const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function startCall() {
+  async function startCall(scenarioKey: ScenarioKey) {
+    const scenario = getScenarioByKey(scenarioKey);
     setIsStarting(true);
     setError(null);
 
     try {
-      setConnectionDetails(await fetchConnectionDetails());
+      const connectionDetails = await fetchConnectionDetails(scenario.key);
+      setView({ screen: "call", connectionDetails, scenarioKey: scenario.key });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not start the call.");
     } finally {
@@ -156,32 +349,72 @@ export default function App() {
     }
   }
 
-  if (connectionDetails) {
+  if (isPending) {
     return (
-      <LiveKitRoom
-        token={connectionDetails.token}
-        serverUrl={connectionDetails.url}
-        connect
-        audio
-        onDisconnected={() => setConnectionDetails(null)}
-        onError={(err) => setError(err.message)}
-      >
-        <CallPanel roomName={connectionDetails.roomName} />
-      </LiveKitRoom>
+      <main className="auth-shell">
+        <div className="main-content loading-content">
+          <p className="state-message">Checking session...</p>
+        </div>
+      </main>
     );
   }
 
+  if (!authSession) {
+    return authScreen === "sign-in" ? (
+      <SignIn onSwitchToSignUp={() => setAuthScreen("sign-up")} />
+    ) : (
+      <SignUp onSwitchToSignIn={() => setAuthScreen("sign-in")} />
+    );
+  }
+
+  const user = authSession.user;
+  const active = view.screen === "session-detail" ? "detail" : view.screen;
+
   return (
-    <main className="start-screen">
-      <section className="intro-panel" aria-label="Start a voice call">
-        <p className="eyebrow">Local dev</p>
-        <h1>Voice Agent</h1>
-        <p className="lede">Start a new LiveKit room and speak with the Python agent.</p>
-        <button type="button" className="primary-button" onClick={() => void startCall()} disabled={isStarting}>
-          {isStarting ? "Starting..." : "Start Call"}
-        </button>
-        {error ? <p className="error-message">{error}</p> : null}
-      </section>
-    </main>
+    <div className="app-shell">
+      <header className="app-header">
+        <NavBar
+          userName={user.name}
+          userEmail={user.email}
+          active={active}
+          onStart={() => setView({ screen: "start" })}
+          onSessions={() => setView({ screen: "sessions" })}
+        />
+      </header>
+
+      <main className="app-main">
+        {view.screen === "call" ? (
+          <LiveKitRoom
+            key={view.connectionDetails.roomName}
+            token={view.connectionDetails.token}
+            serverUrl={view.connectionDetails.url}
+            connect
+            audio
+            onDisconnected={() => setView({ screen: "start" })}
+            onError={(err) => setError(err.message)}
+          >
+            <CallPanel scenario={getScenarioByKey(view.scenarioKey)} />
+          </LiveKitRoom>
+        ) : null}
+
+        {view.screen === "start" ? (
+          <StartScreen
+            onStartCall={(scenarioKey) => void startCall(scenarioKey)}
+            onOpenSession={(sessionId) => setView({ screen: "session-detail", sessionId })}
+            onViewSessions={() => setView({ screen: "sessions" })}
+            isStarting={isStarting}
+            error={error}
+          />
+        ) : null}
+
+        {view.screen === "sessions" ? (
+          <SessionList onOpenSession={(sessionId) => setView({ screen: "session-detail", sessionId })} />
+        ) : null}
+
+        {view.screen === "session-detail" ? (
+          <SessionDetail sessionId={view.sessionId} onBack={() => setView({ screen: "start" })} />
+        ) : null}
+      </main>
+    </div>
   );
 }

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@livekit/components-react": "^2.9.20",
+    "better-auth": "^1.6.5",
     "livekit-client": "^2.18.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"

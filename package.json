@@ -3,7 +3,13 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "concurrently -n web,server,agent -c blue,green,magenta \"pnpm --filter web dev\" \"pnpm --filter server dev\" \"cd agent && uv run python agent.py dev\""
+    "dev": "concurrently -n web,server,agent -c blue,green,magenta \"pnpm --filter web dev\" \"pnpm --filter server dev\" \"cd agent && uv run python agent.py dev\"",
+    "setup": "cd agent && uv sync",
+    "db:push": "pnpm --filter server db:push",
+    "db:generate": "pnpm --filter server db:generate",
+    "db:migrate": "pnpm --filter server db:migrate",
+    "db:studio": "pnpm --filter server db:studio",
+    "auth:generate": "pnpm --filter server auth:generate"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

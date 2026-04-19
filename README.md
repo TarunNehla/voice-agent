@@ -28,7 +28,7 @@ Fill in `.env` with your LiveKit Cloud credentials and provider API keys.
 pnpm dev
 ```
 
-Open `http://localhost:5173`, click **Start Call**, allow microphone access, and speak to the agent. The server mints a LiveKit join token for a new room and includes a room configuration that dispatches the `voice-agent` worker into that room.
+Open `http://localhost:3000`, click **Start Call**, allow microphone access, and speak to the agent. The server mints a LiveKit join token for a new room and includes a room configuration that dispatches the `voice-agent` worker into that room.
 
 ## Apps
 
