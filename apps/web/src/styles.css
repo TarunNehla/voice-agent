@@ -603,6 +603,10 @@ input:focus {
   transform: none;
 }
 
+.scard-soon:disabled {
+  cursor: not-allowed;
+}
+
 .scard:hover::after {
   box-shadow: inset 0 0 0 1px var(--primary-brand);
 }

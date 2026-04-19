@@ -297,7 +297,7 @@ function StartScreen({
         ))}
         <button
           type="button"
-          className="scard"
+          className="scard scard-soon"
           disabled
           aria-disabled="true"
           title="Custom agents coming soon"
