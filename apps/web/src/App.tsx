@@ -88,7 +88,7 @@ function normalizeTranscripts(
     entries.push(entry);
   });
 
-  return entries.sort((a, b) => a.receivedAt - b.receivedAt);
+  return entries.sort((a, b) => b.receivedAt - a.receivedAt);
 }
 
 function RecentSessionRow({

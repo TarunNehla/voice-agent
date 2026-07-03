@@ -191,6 +191,7 @@ input:focus {
 }
 
 .call-content {
+  width: 100%;
   max-width: 960px;
   padding: 1.5rem;
 }
@@ -800,9 +801,10 @@ input:focus {
 
 .call-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(280px, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 2rem;
   align-items: stretch;
+  width: 100%;
 }
 
 .call-stage {
